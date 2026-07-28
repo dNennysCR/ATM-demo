@@ -1,0 +1,45 @@
+# Build results
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+src/ATM.Api/wwwroot/
+
+# Visual Studio
+.vs/
+.vscode/
+*.sln.docstates
+*.user
+*.userosscache
+*.sln.iml
+
+# ReSharper
+.idea/
+*.sln.iml
+_ReSharper*/
+
+# Test Results
+TestResults/
+*.trx
+*.coverage
+
+# Node (for frontend dependencies if needed)
+node_modules/
+dist/
+build/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Misc
+*.log
+*.tmp
+*.temp
+.cache/

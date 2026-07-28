@@ -1,0 +1,65 @@
+@using ATM.Client.Services
+@inject NotificationService Notification
+
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    @foreach (var notification in Notifications)
+    {
+        <div class="toast show" role="alert">
+            <div class="toast-header">
+                <strong class="me-auto">
+                    @if (notification.Type == "success")
+                    {
+                        <span class="text-success">✓ Success</span>
+                    }
+                    else if (notification.Type == "error")
+                    {
+                        <span class="text-danger">✗ Error</span>
+                    }
+                    else
+                    {
+                        <span class="text-info">ℹ Info</span>
+                    }
+                </strong>
+                <button type="button" class="btn-close" @onclick="() => RemoveNotification(notification.Id)"></button>
+            </div>
+            <div class="toast-body">
+                @notification.Message
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<ToastNotification> Notifications = new();
+
+    protected override void OnInitialized()
+    {
+        Notification.OnNotify += OnNotify;
+    }
+
+    private void OnNotify(string type, string message)
+    {
+        var id = Guid.NewGuid();
+        var notification = new ToastNotification { Id = id, Type = type, Message = message };
+        Notifications.Add(notification);
+        StateHasChanged();
+
+        Task.Delay(3000).ContinueWith(_ =>
+        {
+            RemoveNotification(id);
+        });
+    }
+
+    private void RemoveNotification(Guid id)
+    {
+        Notifications.RemoveAll(n => n.Id == id);
+        StateHasChanged();
+    }
+
+    private class ToastNotification
+    {
+        public Guid Id { get; set; }
+        public string Type { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+    }
+}

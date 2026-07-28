@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/scripts/frontend-check.ps1",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/scripts/frontend-check.ps1",
+        "cwd": "${workspaceFolder}",
+        "timeout": 120
+      }
+    ]
+  }
+}

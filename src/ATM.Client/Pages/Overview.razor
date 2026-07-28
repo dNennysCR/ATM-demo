@@ -1,0 +1,117 @@
+@page "/overview"
+@using ATM.Client.Services
+@inject AtmApiClient ApiClient
+@inject NavigationManager Navigation
+@inject NotificationService Notification
+
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2>Account Overview</h2>
+            <button class="btn btn-primary" @onclick="RefreshData">Refresh</button>
+        </div>
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (OverviewData?.Accounts != null && OverviewData.Accounts.Length > 0)
+    {
+        @foreach (var account in OverviewData.Accounts)
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        @account.AccountNumber (@account.AccountType)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6>Balance</h6>
+                            <p class="fs-5 fw-bold text-success">$@account.Balance.ToString("F2")</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Account ID</h6>
+                            <p class="text-muted small">@account.Id</p>
+                        </div>
+                    </div>
+
+                    @if (account.Transactions != null && account.Transactions.Length > 0)
+                    {
+                        <h6>Recent Transactions</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Description</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var tx in account.Transactions)
+                                {
+                                    <tr>
+                                        <td>@tx.Type</td>
+                                        <td>$@tx.Amount.ToString("F2")</td>
+                                        <td>@tx.Description</td>
+                                        <td>@tx.TimestampUtc.ToString("g")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="alert alert-info">No accounts found.</div>
+    }
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <button class="btn btn-primary me-2" @onclick="NavigateToDeposit">Deposit</button>
+            <button class="btn btn-danger me-2" @onclick="NavigateToWithdraw">Withdraw</button>
+            <button class="btn btn-info" @onclick="NavigateToTransfer">Transfer</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ATM.Contracts.Dtos.AccountOverviewResponse? OverviewData;
+    private bool IsLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshData();
+    }
+
+    private async Task RefreshData()
+    {
+        IsLoading = true;
+        try
+        {
+            OverviewData = await ApiClient.GetOverviewAsync();
+        }
+        catch (Exception ex)
+        {
+            Notification.Error($"Failed to load accounts: {ex.Message}");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private void NavigateToDeposit() => Navigation.NavigateTo("/deposit");
+    private void NavigateToWithdraw() => Navigation.NavigateTo("/withdraw");
+    private void NavigateToTransfer() => Navigation.NavigateTo("/transfer");
+}

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "name": "Backend Tests",
+        "description": "Run backend tests before commit/push",
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/scripts/backend-check.ps1",
+        "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/scripts/backend-check.ps1",
+        "cwd": "${workspaceFolder}",
+        "timeout": 180
+      }
+    ]
+  }
+}

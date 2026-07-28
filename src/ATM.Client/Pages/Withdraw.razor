@@ -1,0 +1,161 @@
+@page "/withdraw"
+@using ATM.Client.Services
+@using ATM.Contracts.Dtos
+@inject AtmApiClient ApiClient
+@inject NavigationManager Navigation
+@inject NotificationService Notification
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">Withdraw Funds</h4>
+                </div>
+                <div class="card-body">
+                    @if (IsLoadingAccounts)
+                    {
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading accounts...</span>
+                            </div>
+                        </div>
+                    }
+                    else if (Accounts?.Length > 0)
+                    {
+                        <div class="mb-3">
+                            <label for="accountSelect" class="form-label">Select Account</label>
+                            <select
+                                id="accountSelect"
+                                class="form-select"
+                                @bind="SelectedAccountId"
+                                aria-label="Select account for withdrawal">
+                                <option value="">-- Choose an account --</option>
+                                @foreach (var account in Accounts)
+                                {
+                                    <option value="@account.Id">@account.AccountNumber (@account.AccountType) - Balance: $@account.Balance.ToString("F2")</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="amount" class="form-label">Amount (USD)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input
+                                    id="amount"
+                                    type="number"
+                                    class="form-control"
+                                    @bind="Amount"
+                                    step="0.01"
+                                    min="0.01"
+                                    placeholder="0.00"
+                                    aria-label="Withdrawal amount" />
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-danger" @onclick="OnSubmit" disabled="@(IsLoading || string.IsNullOrEmpty(SelectedAccountId))">
+                                @if (IsLoading)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    <span>Processing...</span>
+                                }
+                                else
+                                {
+                                    <span>Withdraw</span>
+                                }
+                            </button>
+                            <button class="btn btn-secondary" @onclick="OnCancel">Cancel</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">No accounts available.</div>
+                        <button class="btn btn-secondary" @onclick="OnCancel">Back</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private AccountDto[]? Accounts;
+    private string SelectedAccountId = string.Empty;
+    private decimal Amount = 0;
+    private bool IsLoading = false;
+    private bool IsLoadingAccounts = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAccounts();
+    }
+
+    private async Task LoadAccounts()
+    {
+        IsLoadingAccounts = true;
+        try
+        {
+            var overview = await ApiClient.GetOverviewAsync();
+            Accounts = overview?.Accounts ?? [];
+        }
+        catch (Exception ex)
+        {
+            Notification.Error($"Failed to load accounts: {ex.Message}");
+        }
+        finally
+        {
+            IsLoadingAccounts = false;
+        }
+    }
+
+    private async Task OnSubmit()
+    {
+        if (string.IsNullOrEmpty(SelectedAccountId))
+        {
+            Notification.Error("Please select an account");
+            return;
+        }
+
+        if (!decimal.TryParse(Amount.ToString(), out var amount) || amount <= 0)
+        {
+            Notification.Error("Please enter a valid amount greater than 0");
+            return;
+        }
+
+        if (!Guid.TryParse(SelectedAccountId, out var accountId))
+        {
+            Notification.Error("Invalid Account ID");
+            return;
+        }
+
+        IsLoading = true;
+        try
+        {
+            var result = await ApiClient.WithdrawAsync(accountId, amount);
+            if (result != null)
+            {
+                Notification.Success($"Withdrew ${amount:F2} successfully. New balance: ${result.NewBalance:F2}");
+                ClearForm();
+                await LoadAccounts();
+            }
+        }
+        catch (Exception ex)
+        {
+            Notification.Error($"Withdrawal failed: {ex.Message}");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private void ClearForm()
+    {
+        Amount = 0;
+        SelectedAccountId = string.Empty;
+    }
+
+    private void OnCancel() => Navigation.NavigateTo("/overview");
+}

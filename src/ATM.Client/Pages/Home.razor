@@ -1,0 +1,20 @@
+﻿@page "/"
+@inject NavigationManager Navigation
+
+<PageTitle>ATM - Home</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <h1 class="display-4">Welcome to ATM Demo</h1>
+            <p class="lead">Manage your accounts with ease</p>
+            <hr class="my-4" />
+            <p>Get started by viewing your accounts or performing transactions.</p>
+            <button class="btn btn-primary btn-lg" @onclick="GoToOverview">Get Started</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private void GoToOverview() => Navigation.NavigateTo("/overview");
+}
