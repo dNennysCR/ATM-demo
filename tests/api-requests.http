@@ -1,0 +1,85 @@
+### Base URL
+@baseUrl = http://localhost:5037
+
+### Get Account Overview
+GET {{baseUrl}}/api/accounts/overview
+
+### Deposit into Checking Account (ACC-00001)
+POST {{baseUrl}}/api/accounts/deposit
+Content-Type: application/json
+X-Idempotency-Key: {{$guid}}
+
+{
+  "accountId": "00000000-0000-0000-0000-000000000001",
+  "amount": 100.50
+}
+
+### Withdraw from Checking Account
+POST {{baseUrl}}/api/accounts/withdraw
+Content-Type: application/json
+X-Idempotency-Key: {{$guid}}
+
+{
+  "accountId": "00000000-0000-0000-0000-000000000001",
+  "amount": 50.25
+}
+
+### Transfer from Checking to Savings
+POST {{baseUrl}}/api/accounts/transfer
+Content-Type: application/json
+X-Idempotency-Key: {{$guid}}
+
+{
+  "sourceAccountId": "00000000-0000-0000-0000-000000000001",
+  "targetAccountId": "00000000-0000-0000-0000-000000000002",
+  "amount": 250.00
+}
+
+### Test Idempotency - Same Request Twice with Same Key
+@idempotencyKey = test-idempotent-deposit-001
+
+POST {{baseUrl}}/api/accounts/deposit
+Content-Type: application/json
+X-Idempotency-Key: {{idempotencyKey}}
+
+{
+  "accountId": "00000000-0000-0000-0000-000000000001",
+  "amount": 75.00
+}
+
+### Error Test: Invalid Amount (0)
+POST {{baseUrl}}/api/accounts/deposit
+Content-Type: application/json
+
+{
+  "accountId": "00000000-0000-0000-0000-000000000001",
+  "amount": 0
+}
+
+### Error Test: Insufficient Funds
+POST {{baseUrl}}/api/accounts/withdraw
+Content-Type: application/json
+
+{
+  "accountId": "00000000-0000-0000-0000-000000000001",
+  "amount": 999999.99
+}
+
+### Error Test: Account Not Found
+POST {{baseUrl}}/api/accounts/deposit
+Content-Type: application/json
+
+{
+  "accountId": "00000000-0000-0000-0000-000000000999",
+  "amount": 100.00
+}
+
+### Error Test: Same Source and Target in Transfer
+POST {{baseUrl}}/api/accounts/transfer
+Content-Type: application/json
+
+{
+  "sourceAccountId": "00000000-0000-0000-0000-000000000001",
+  "targetAccountId": "00000000-0000-0000-0000-000000000001",
+  "amount": 100.00
+}
