@@ -30,6 +30,17 @@ public class IdempotencyResponseMiddleware
             return;
         }
 
+        // Check for cached response first
+        if (cache.Get(idempotencyKey) is (int statusCode, string body))
+        {
+            ctx.Response.StatusCode = statusCode;
+            ctx.Response.ContentType = "application/json";
+            await ctx.Response.WriteAsync(body);
+            if (_logger.IsEnabled(LogLevel.Debug))
+                _logger.LogDebug("Returning cached response for idempotency key: {IdempotencyKey}", idempotencyKey);
+            return;
+        }
+
         // Capture the response body
         var originalBodyStream = ctx.Response.Body;
 

@@ -27,6 +27,7 @@ public class Account
             throw new InvalidOperationException("Deposit amount must be greater than $0.00");
 
         Balance += amount;
+        Version++;
     }
 
     public void Withdraw(decimal amount)
@@ -38,6 +39,7 @@ public class Account
             throw new InvalidOperationException($"Insufficient funds. Balance: ${Balance}, Requested: ${amount}");
 
         Balance -= amount;
+        Version++;
     }
 
     public static Account Create(AccountType type, string accountNumber, decimal initialBalance)

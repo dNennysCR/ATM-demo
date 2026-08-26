@@ -9,8 +9,13 @@ using ATM.Contracts.Dtos;
 public class WithdrawEndpoint : Endpoint<WithdrawRequest, WithdrawResponse>
 {
     private readonly AppDbContext _dbContext;
+    private readonly ILogger<WithdrawEndpoint> _logger;
 
-    public WithdrawEndpoint(AppDbContext dbContext) => _dbContext = dbContext;
+    public WithdrawEndpoint(AppDbContext dbContext, ILogger<WithdrawEndpoint> logger)
+    {
+        _dbContext = dbContext;
+        _logger = logger;
+    }
 
     public override void Configure()
     {
@@ -27,11 +32,18 @@ public class WithdrawEndpoint : Endpoint<WithdrawRequest, WithdrawResponse>
         if (account is null)
             throw new InvalidOperationException("Account not found");
 
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Withdraw: Account {AccountId} loaded with Version={Version}, Balance=${Balance}",
+                account.Id, account.Version, account.Balance);
+
         using var transaction = await _dbContext.Database.BeginTransactionAsync(ct);
 
         try
         {
             account.Withdraw(req.Amount);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Withdraw: After withdraw, Version={Version}, Balance=${Balance}",
+                    account.Version, account.Balance);
 
             var record = TransactionRecord.Create(
                 account.Id,
@@ -44,6 +56,9 @@ public class WithdrawEndpoint : Endpoint<WithdrawRequest, WithdrawResponse>
             await _dbContext.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Withdraw: Transaction committed successfully, Version={Version}", account.Version);
+
             await SendOkAsync(new WithdrawResponse(
                 account.Id,
                 account.AccountNumber,
@@ -51,8 +66,9 @@ public class WithdrawEndpoint : Endpoint<WithdrawRequest, WithdrawResponse>
                 record.Id),
                 cancellation: ct);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException ex)
         {
+            _logger.LogWarning("Withdraw: Concurrency conflict detected: {Message}", ex.Message);
             await transaction.RollbackAsync(ct);
             throw;
         }
